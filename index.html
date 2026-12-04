@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Browser History &amp; Tab Cycle Engine</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div>
+        <h1>Browser History &amp; Tab Cycle Engine</h1>
+        <p class="subtitle">
+          Interactive simulation of per-tab Back/Forward stacks, forward-history replacement, tab cycling, action logging, and live 8-point consistency verification.
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="animated-demo-btn" class="btn btn-primary">Play Guided Demo</button>
+        <button type="button" id="demo-btn" class="btn btn-secondary">Instant Demo</button>
+        <button type="button" id="self-test-btn" class="btn btn-secondary">Run Self-Tests</button>
+        <button type="button" id="reset-btn" class="btn btn-danger-outline">Reset</button>
+      </div>
+    </header>
+
+    <section class="browser-window" aria-label="Simulated Web Browser">
+      <!-- Tab Strip & Tab Cycle Bar -->
+      <div class="tab-bar">
+        <div id="tab-list" class="tab-list" role="tablist" aria-label="Open browser tabs"></div>
+        <div class="tab-controls">
+          <button type="button" id="new-tab-btn" class="btn btn-primary btn-sm" title="Open a new tab (Alt+T)">
+            + New Tab
+          </button>
+          <button type="button" id="reopen-tab-btn" class="btn btn-secondary btn-sm" title="Reopen most recently closed tab (Alt+Shift+T)">
+            Reopen Closed (0)
+          </button>
+          <div class="cycle-group" aria-label="Cycle tabs">
+            <button type="button" id="prev-tab-btn" class="btn btn-secondary btn-sm" title="Cycle to previous tab (Alt+[)">
+              &larr; Prev Tab
+            </button>
+            <span id="tab-position-badge" class="tab-position-badge">Tab 1 of 1</span>
+            <button type="button" id="next-tab-btn" class="btn btn-secondary btn-sm" title="Cycle to next tab (Alt+])">
+              Next Tab &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation & Address Bar -->
+      <div class="nav-bar">
+        <div class="nav-buttons">
+          <button type="button" id="back-btn" class="btn btn-nav" title="Go Back in current tab (Alt+Left)">
+            <svg class="icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd" />
+            </svg>
+            <span id="back-label">Back</span>
+          </button>
+          <button type="button" id="forward-btn" class="btn btn-nav" title="Go Forward in current tab (Alt+Right)">
+            <span id="forward-label">Forward</span>
+            <svg class="icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" />
+            </svg>
+          </button>
+          <button type="button" id="reload-btn" class="btn btn-nav" title="Reload current page" aria-label="Reload current page">
+            <svg class="icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M15.312 11.424a5.5 5.5 0 01-9.201 2.466l-.312-.311h2.433a.75.75 0 000-1.5H3.989a.75.75 0 00-.75.75v4.242a.75.75 0 001.5 0v-2.43l.31.31a7 7 0 0011.712-3.138.75.75 0 00-1.449-.39zm1.23-3.723a.75.75 0 00.219-.53V2.929a.75.75 0 00-1.5 0V5.36l-.31-.31A7 7 0 003.239 8.188a.75.75 0 101.448.389A5.5 5.5 0 0113.89 6.11l.311.31h-2.432a.75.75 0 000 1.5h4.243a.75.75 0 00.53-.219z" clip-rule="evenodd" />
+            </svg>
+          </button>
+          <button type="button" id="home-btn" class="btn btn-nav" title="Go Home (about:newtab)" aria-label="Go Home">
+            <svg class="icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M9.293 2.293a1 1 0 011.414 0l7 7A1 1 0 0117 11h-1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-3a1 1 0 00-1-1H9a1 1 0 00-1 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-6H3a1 1 0 01-.707-1.707l7-7z" clip-rule="evenodd" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="visit-form" class="address-form" novalidate>
+          <label for="url-input" class="sr-only">Page URL or name</label>
+          <div class="address-input-wrap">
+            <span id="scheme-pill" class="scheme-pill">ABOUT</span>
+            <input
+              id="url-input"
+              type="text"
+              class="address-input"
+              list="url-suggestions"
+              placeholder="Enter URL or page name (e.g. google.com, github.com, Page A)"
+              autocomplete="off"
+            />
+          </div>
+          <datalist id="url-suggestions"></datalist>
+          <button type="submit" id="visit-btn" class="btn btn-primary">Go</button>
+        </form>
+      </div>
+
+      <!-- Quick Visit Chips -->
+      <div class="quick-bar">
+        <span class="quick-label">Quick visit:</span>
+        <button type="button" class="chip" data-url="about:newtab">Home</button>
+        <button type="button" class="chip" data-url="https://www.google.com">Google</button>
+        <button type="button" class="chip" data-url="https://www.youtube.com">YouTube</button>
+        <button type="button" class="chip" data-url="https://github.com">GitHub</button>
+        <button type="button" class="chip" data-url="https://en.wikipedia.org">Wikipedia</button>
+        <button type="button" class="chip" data-url="https://chatgpt.com">ChatGPT</button>
+        <button type="button" class="chip" data-url="https://developer.mozilla.org">MDN</button>
+        <button type="button" class="chip" data-url="Page A">Page A</button>
+      </div>
+
+      <!-- Feedback / Error Banner -->
+      <div id="status-banner" class="status-banner status-info" role="status" aria-live="polite">
+        Ready.
+      </div>
+
+      <!-- Simulated Page Viewport -->
+      <main id="viewport" class="viewport" aria-label="Active page preview">
+        <div class="page-card">
+          <div class="page-card-top">
+            <div id="page-monogram" class="page-monogram" aria-hidden="true">NT</div>
+            <div class="page-header-meta">
+              <div class="page-meta">
+                <span id="page-tab-badge" class="badge badge-neutral">Tab 1</span>
+                <span id="page-category-badge" class="badge badge-category">Start Page</span>
+                <span id="page-subtitle" class="page-subtitle">Simulated Page</span>
+              </div>
+              <h2 id="page-title" class="page-title">New Tab</h2>
+              <p id="page-url-display" class="page-url">about:newtab</p>
+            </div>
+          </div>
+          <p id="page-description" class="page-description"></p>
+          <div class="page-links-block">
+            <span class="page-links-label">Simulated Links on this Page:</span>
+            <div id="page-links" class="page-links"></div>
+            <button type="button" id="toggle-embed-btn" class="btn btn-secondary btn-sm" hidden>Try Live Embed</button>
+          </div>
+          <div id="embed-container" class="embed-container" hidden>
+            <p class="embed-note">Note: External sites may block iframe embedding via X-Frame-Options/CSP. Browser history stays fully functional regardless.</p>
+            <iframe id="embed-frame" class="embed-frame" title="Website live preview"></iframe>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- Live Engine Inspection Panels -->
+    <section class="inspector-grid" aria-label="Engine State and Verification">
+      <!-- Panel 1: History Stack & Browsing History Manager -->
+      <article class="panel">
+        <div class="panel-header">
+          <h2>Browsing History &amp; Stacks</h2>
+          <span id="history-counts-badge" class="badge badge-neutral">0 back · 0 forward</span>
+        </div>
+        <p class="panel-help">
+          Click any entry to jump directly. Visiting a new page while forward entries exist replaces the forward stack.
+        </p>
+        <ol id="history-stack-list" class="history-stack-list"></ol>
+
+        <div class="subpanel">
+          <div class="subpanel-header">
+            <h3>Global History Log</h3>
+            <button type="button" id="clear-history-btn" class="btn btn-danger-outline btn-sm">Clear History</button>
+          </div>
+          <div class="history-search-wrap">
+            <input id="history-search-input" type="search" class="history-search-input" placeholder="Search visited URLs or titles..." aria-label="Search browsing history" />
+          </div>
+          <ul id="global-history-list" class="global-history-list"></ul>
+        </div>
+
+        <div class="subpanel">
+          <div class="subpanel-header">
+            <h3>Tab Cycle Ring &amp; Open Tabs</h3>
+            <span id="cycle-ring-display" class="cycle-ring-display">[Tab 1] &#8634;</span>
+          </div>
+          <ul id="all-tabs-summary" class="all-tabs-summary"></ul>
+        </div>
+      </article>
+
+      <!-- Panel 2: Self-Consistency Verifier -->
+      <article class="panel">
+        <div class="panel-header">
+          <h2>Consistency Verification</h2>
+          <span id="consistency-badge" class="badge badge-pass">CONSISTENT (8/8)</span>
+        </div>
+        <p class="panel-help">
+          Automatically checks all structural, stack, recovery, and ordering invariants after every action.
+        </p>
+        <ul id="consistency-list" class="consistency-list"></ul>
+      </article>
+
+      <!-- Panel 3: Action Record Log -->
+      <article class="panel">
+        <div class="panel-header">
+          <h2>Action History Log</h2>
+          <span id="log-count-badge" class="badge badge-neutral">0 actions</span>
+        </div>
+        <div class="log-filters" role="group" aria-label="Filter action log">
+          <button type="button" class="filter-pill is-selected" data-filter="all">All</button>
+          <button type="button" class="filter-pill" data-filter="nav">Navigation</button>
+          <button type="button" class="filter-pill" data-filter="tabs">Tabs</button>
+          <button type="button" class="filter-pill" data-filter="errors">Errors</button>
+        </div>
+        <ol id="action-log-list" class="action-log-list"></ol>
+      </article>
+    </section>
+
+    <footer class="shortcuts-footer" aria-label="Keyboard shortcuts">
+      <span><strong>Shortcuts:</strong></span>
+      <span><kbd>Alt</kbd>+<kbd>&larr;</kbd> Back</span>
+      <span><kbd>Alt</kbd>+<kbd>&rarr;</kbd> Forward</span>
+      <span><kbd>Alt</kbd>+<kbd>[</kbd> Prev Tab</span>
+      <span><kbd>Alt</kbd>+<kbd>]</kbd> Next Tab</span>
+      <span><kbd>Alt</kbd>+<kbd>T</kbd> New Tab</span>
+      <span><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> Reopen Closed</span>
+    </footer>
+  </div>
+
+  <!-- In-Browser Self-Test Modal -->
+  <div id="self-test-modal" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="self-test-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="self-test-title">Built-in Engine Self-Test Suite</h2>
+          <p id="self-test-summary" class="modal-subtitle">Runs isolated verification tests without changing your active session.</p>
+        </div>
+        <button type="button" id="close-modal-btn" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+      <ul id="self-test-results" class="self-test-results"></ul>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
